@@ -37,4 +37,4 @@ Open: `status newSalt setup login unlock`. Reader: `boot me covers open media ev
 `library.json` catalogue with source ids, `public.json` the same without ids, `covers.json`, `progress-owner.json`, `backup-*.json` with a checksum. Version 6 files are read, never changed.
 
 ## Cutover and rollback
-Copy `dist/web` over the site root in one commit. `sw.js` removes the version 6 worker and its saved files. To go back, restore the files from tag `v6.1.0`; its data in Drive is untouched. Chapters saved offline by version 6 do not come back.
+Copy `dist/web` over the site root in one commit. `sw.js` removes the version 6 worker and its saved files. To go back, restore the files from commit `0ce125d` (branch `rollback-v6.1.0`); its data in Drive is untouched. Chapters saved offline by version 6 do not come back.
