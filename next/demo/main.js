@@ -1,7 +1,7 @@
 /* Manga Chronicle ONE backend. Google Apps Script web app, runs as the library owner.
    Source PDFs are only ever read. The script can write only to files it created itself (drive.file scope). */
 var VERSION = '7.1.1', API = 'https://www.googleapis.com/', FOLDER = 'application/vnd.google-apps.folder';
-var READER_DAYS = 180, HOST_DAYS = 30, MAX_CHUNK = 3 * 1024 * 1024, NS = 'Manga Chronicle ONE v7';
+var READER_DAYS = 36500, HOST_DAYS = 36500, MAX_CHUNK = 3 * 1024 * 1024, NS = 'Manga Chronicle ONE v7';
 
 /* ================= Entry points ================= */
 function doGet() { return out({ ok: true, d: { app: 'Manga Chronicle ONE', version: VERSION } }); }
