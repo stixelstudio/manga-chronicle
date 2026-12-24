@@ -8,12 +8,12 @@
 
   async function login() {
     document.body.classList.add('gate'); root.replaceChildren(h('div', { class: 'wait' }, h('i', { class: 'spin' }))); let st; try { st = await call('status'); } catch (e) { return root.replaceChildren(h('section', { class: 'empty' }, h('h2', {}, 'No connection'), h('p', {}, e.message), h('button', { class: 'btn pri', onclick: () => show(root) }, 'Retry'))); }
-    const pw = h('input', { type: 'password', id: 'pw', autocomplete: st.setup ? 'new-password' : 'current-password', required: true, minlength: st.setup ? 8 : 1 }), code = st.setup && h('input', { id: 'sc', autocomplete: 'off', autocapitalize: 'characters', required: true, placeholder: 'XXXXX-XXXXX' }), er = h('p', { class: 'err', role: 'alert' });
+    const pw = h('input', { type: 'password', id: 'pw', autocomplete: st.setup ? 'new-password' : 'current-password', required: true, minlength: st.setup ? 4 : 1 }), code = st.setup && h('input', { id: 'sc', autocomplete: 'off', autocapitalize: 'characters', required: true, placeholder: 'XXXXX-XXXXX' }), er = h('p', { class: 'err', role: 'alert' });
     const f = h('form', { onsubmit: async e => {
       e.preventDefault(); const b = f.querySelector('button'); b.disabled = true; b.classList.add('busy'); er.textContent = ''; try {
         const salt = st.setup ? (await call('newSalt')).salt : st.salt, key = await passKey(pw.value, salt), d = await call(st.setup ? 'setup' : 'login', { key, salt, code: code && code.value, device: device(), reading: !!store.get('reader') }); store.set('host', d.token); if (d.reader) store.set('reader', d.reader); document.body.classList.remove('gate'); if (!S.lib) MCState.boot().catch(() => { }); show(root); if (st.setup) toast('Host Studio is ready. Tap Sync Now to begin.');
       } catch (x) { er.textContent = x.message; b.disabled = false; b.classList.remove('busy'); }
-    } }, code && [h('label', { for: 'sc' }, 'One-time setup code'), code], h('label', { for: 'pw' }, st.setup ? 'Choose a host password' : 'Host password'), pw, st.setup && h('p', { class: 'hint' }, 'At least 8 characters. Only you need it, once per device.'), er, h('button', { class: 'btn pri big' }, st.setup ? 'Finish setup' : 'Open Host Studio'));
+    } }, code && [h('label', { for: 'sc' }, 'One-time setup code'), code], h('label', { for: 'pw' }, st.setup ? 'Choose a host password' : 'Host password'), pw, st.setup && h('p', { class: 'hint' }, 'At least 4 characters. You only need it for Host Studio, not for reading.'), er, h('button', { class: 'btn pri big' }, st.setup ? 'Finish setup' : 'Open Host Studio'));
     root.replaceChildren(h('section', { class: 'gatebox' }, h('img', { src: 'assets/icon-512.png', alt: '', width: 72, height: 72 }), h('h1', {}, 'Host Studio'), f, h('a', { class: 'link', href: '#/' }, 'Back to reading'))); (code || pw).focus();
   }
 

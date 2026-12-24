@@ -439,7 +439,7 @@ var ROUTES = {
   newSalt: [0, function () { return { salt: random() }; }],
   setup: [0, function (q) {
     if (props().getProperty('HOST')) throw err('forbidden', 'A host password is already set.');
-    if (!/^[\w-]{43}$/.test(q.key || '') || !/^[\w-]{43}$/.test(q.salt || '')) throw err('value', 'Choose a password with at least 8 characters.');
+    if (!/^[\w-]{43}$/.test(q.key || '') || !/^[\w-]{43}$/.test(q.salt || '')) throw err('value', 'Choose a password with at least 4 characters.');
     guard(function () { return same(hash(norm(q.code)), props().getProperty('SETUP')); });
     props().setProperty('HOST', JSON.stringify({ salt: q.salt, h: hash(q.key) })); props().deleteProperty('SETUP'); return hostIn(q);
   }],
