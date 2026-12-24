@@ -25,7 +25,7 @@ Copy `backend/config.example.js` to `backend/config.private.js` and add the Driv
 
 ## Security
 - Reader code and host password are checked on the server; only hashes are stored. The password is stretched (PBKDF2) on the device and never sent.
-- Sessions can be revoked. Media passes are signed, expire in 6 hours and work only for the device that asked.
+- Sessions can be revoked. Every request for a file part checks the session and the item id.
 - Drive scopes: `drive.readonly` for reading, `drive.file` for files this app made. It cannot change or delete a source PDF.
 - Repeated wrong codes pause new sign-ins for everyone for 10 to 60 minutes. Devices already signed in are not affected. `resetHostPassword` in the script editor recovers a lost password.
 

@@ -5,35 +5,46 @@
   const bytes = s => { const b = atob(s), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return u; };
   const quiet = matchMedia('(prefers-reduced-motion: reduce)');
 
-  /* ---- One open file: parts arrive on demand, grouped into few requests, and are dropped with the file ---- */
+  /* ---- One open file. Every trip to the server takes seconds whatever its size, so the whole file is asked for at once in
+     a few large parts side by side. It lives in memory only and is dropped with the file. ---- */
+  const HEAD = 24 * CH, PART = 40 * CH, tailOf = n => n > HEAD ? Math.max(HEAD, Math.floor((n - 196608) / CH) * CH) : n;
   class Doc {
-    constructor(id) { this.id = id; this.ac = new AbortController(); this.want = []; this.live = 0; this.loaded = 0; this.ready = this.start(); this.ready.catch(() => { }); }
+    constructor(it, light) { this.id = it.id; this.ac = new AbortController(); this.want = []; this.live = 0; this.loaded = 0; this.fly = []; this.light = light; if (it.size) this.room(it.size); this.ready = this.start(); this.ready.catch(() => { }); }
+    get direct() { return S.server && S.server !== '7.1.0'; } // 7.1.0 needs a pass from "open" before it sends parts
+    room(n) { if (this.size === n) return; this.size = n; this.buf = new Uint8Array(n); this.got = new Uint8Array(Math.ceil(n / CH)); }
+    ask(r) { return call('media', { id: this.id, pass: this.pass, r }, { signal: this.ac.signal }); }
     async start() {
-      const [p, o] = await Promise.all([lib, call('open', { id: this.id }, { signal: this.ac.signal })]);
-      this.pass = o.pass; this.size = o.size; this.known = o.parts.map(x => ({ a: x.a, d: bytes(x.d) })); this.loaded = this.known.reduce((n, x) => n + x.d.length, 0);
-      if (this.known[0].d.length >= this.size) this.task = p.getDocument({ data: this.known[0].d, isEvalSupported: false });
+      if (!this.light && this.direct && this.size) this.stream();
+      const [p, o] = await Promise.all([lib, call('open', { id: this.id }, { signal: this.ac.signal })]); this.pass = o.pass; this.room(o.size); o.parts.forEach(x => this.put(x.a, bytes(x.d))); if (!this.light) this.stream();
+      if (this.size <= HEAD) this.task = p.getDocument({ data: this.buf.slice(), isEvalSupported: false });
       else {
-        const tr = this.tr = new p.PDFDataRangeTransport(this.size, this.known[0].d.slice()); tr.requestDataRange = (a, b) => this.range(a, b).then(d => tr.onDataRange(a, d), e => { this.err = e; this.onerror?.(e); });
+        const tr = new p.PDFDataRangeTransport(this.size, this.buf.slice(0, HEAD)); tr.requestDataRange = (a, b) => this.range(a, b).then(d => tr.onDataRange(a, d), e => { this.err = e; this.onerror?.(e); });
         this.task = p.getDocument({ range: tr, rangeChunkSize: CH, disableAutoFetch: true, disableStream: true, isEvalSupported: false });
       }
       this.pdf = await this.task.promise; this.n = this.pdf.numPages; return this;
     }
-    local(a, b) { const k = this.known.find(x => x.a <= a && x.a + x.d.length >= b); return k && k.d.slice(a - k.a, b - k.a); }
-    /* PDF.js asks for many small pieces at once (often one per page). They are collected and sent together, because each trip to the server costs far more than the bytes. */
-    async range(a, b) {
-      const hit = this.local(a, b); if (hit) return hit; const out = new Uint8Array(b - a), jobs = [];
-      for (let x = a; x < b; x += BIG) { const y = Math.min(b, x + BIG); jobs.push(new Promise((ok, no) => this.want.push([x, y, ok, no])).then(d => out.set(d, x - a))); }
-      if (!this.timer) this.timer = setTimeout(() => { this.timer = 0; this.pump(); }, 12); await Promise.all(jobs); return out;
+    put(a, d) { if (this.closed) return; this.buf.set(d, a); this.loaded += d.length; const e = a + d.length; for (let c = a / CH; c * CH < e; c++) this.got[c] = 1; }
+    has(a, b) { for (let c = Math.floor(a / CH); c * CH < b; c++) if (!this.got[c]) return false; return true; }
+    /* Very large files are read in pieces as needed instead of being held whole. */
+    stream() {
+      this.light = false; if (this.streaming || this.size > 80 * 1048576) return; this.streaming = true; const l = []; for (let a = HEAD; a < tailOf(this.size); a += PART) l.push([a, Math.min(a + PART, tailOf(this.size))]);
+      const next = () => { const x = l.shift(); if (!x || this.closed) return; if (this.has(x[0], x[1])) return next(); const f = { a: x[0], b: x[1] }; this.fly.push(f); f.p = this.ask([x]).then(d => this.put(x[0], bytes(d[0])), () => { }).finally(() => { this.fly.splice(this.fly.indexOf(f), 1); next(); }); }; for (let k = 0; k < 8; k++) next();
     }
+    async range(a, b) {
+      b = Math.min(b, this.size); for (let k = 0; !this.has(a, b); k++) {
+        if (k > 3) throw new MCApi.ApiError('net', 'Connection lost. Check your internet and retry.'); const wait = this.fly.filter(f => f.a < b && f.b > a).map(f => f.p); let run = null; const gaps = [];
+        for (let c = Math.floor(a / CH); c * CH < b; c++) { const x = c * CH, y = Math.min(x + CH, this.size); if (this.got[c] || this.fly.some(f => f.a <= x && f.b >= y)) { run = null; continue; } if (run && y - run[0] <= BIG) run[1] = y; else gaps.push(run = [x, y]); }
+        gaps.forEach(g => wait.push(new Promise((ok, no) => this.want.push([...g, ok, no])))); if (gaps.length && !this.timer) this.timer = setTimeout(() => { this.timer = 0; this.pump(); }, 12); await Promise.all(wait); if (this.closed) throw new DOMException('closed', 'AbortError');
+      } return this.buf.slice(a, b);
+    }
+    /* PDF.js may ask for many small pieces at once, often one per page. They travel together. */
     pump() {
       while (this.live < 4 && this.want.length) {
         const run = []; let size = 0; while (this.want.length && run.length < 40 && (!run.length || size + this.want[0][1] - this.want[0][0] <= 2 * BIG)) { const w = this.want.shift(); size += w[1] - w[0]; run.push(w); }
-        const r = run.map(w => [w[0], w[1]]); this.live++;
-        const go = again => call('media', { pass: this.pass, r }, { signal: this.ac.signal }).catch(async e => { if (e.c === 'expired' && again) { this.pass = (await call('open', { id: this.id }, { signal: this.ac.signal })).pass; return go(false); } throw e; });
-        go(true).then(d => run.forEach((w, k) => { const u = bytes(d[k]); this.loaded += u.length; w[2](u); }), e => run.forEach(w => w[3](e))).finally(() => { this.live--; this.pump(); });
+        this.live++; this.ask(run.map(w => [w[0], w[1]])).then(d => run.forEach((w, k) => { this.put(w[0], bytes(d[k])); w[2](); }), e => run.forEach(w => w[3](e))).finally(() => { this.live--; this.pump(); });
       }
     }
-    close() { this.closed = true; this.ac.abort(); this.want.forEach(x => x[3](new DOMException('closed', 'AbortError'))); this.want = []; this.known = []; try { this.task?.destroy().catch(() => { }); } catch { } }
+    close() { this.closed = true; this.ac.abort(); this.want.forEach(x => x[3](new DOMException('closed', 'AbortError'))); this.want = []; this.buf = null; try { this.task?.destroy().catch(() => { }); } catch { } }
   }
 
   let V = null, ahead = null; // the open view, and at most one next file prepared in memory
@@ -45,21 +56,21 @@
     build(); V.tick = setInterval(tick, 1000); V.ro = new ResizeObserver(() => { clearTimeout(V.rt); V.rt = setTimeout(() => V?.doc?.pdf && relayout(), 120); }); V.ro.observe(root); root.focus(); load(); return V;
   }
   function closeReader(keep) {
-    if (!V) return; const v = V; note(true); V = null; clearInterval(v.tick); clearTimeout(v.dw); v.ro.disconnect(); v.vio?.disconnect(); v.doc?.close(); v.pages.forEach(drop); v.root.remove(); if (!keep) { document.documentElement.classList.remove('reading'); ahead?.close(); ahead = null; } S.flush();
+    if (!V) return; const v = V; note(true); V = null; clearInterval(v.tick); clearTimeout(v.dw); v.ro.disconnect(); v.vio?.disconnect(); v.doc?.close(); v.pages.forEach(drop); v.root.remove(); if (!keep) document.documentElement.classList.remove('reading'); S.flush();
   }
   const drop = p => { p.task?.cancel(); if (p.cv) { p.cv.width = p.cv.height = 0; } p.cv = null; };
 
   async function load() {
     const v = V, it = v.it; v.msg.replaceChildren(h('div', { class: 'rd-wait' }, h('i', { class: 'spin' }), h('p', {}, 'Opening ' + it.label))); v.msg.hidden = false;
-    v.doc = ahead && ahead.id === it.id ? ahead : new Doc(it.id); if (ahead && ahead !== v.doc) ahead.close(); ahead = null;
+    v.doc = ahead && ahead.id === it.id && !ahead.failed ? ahead : new Doc(it); if (v.doc === ahead && ahead.size && ahead.direct) ahead.stream(); v.doc.light = false; if (ahead && ahead !== v.doc) ahead.close(); clearTimeout(MCApp.warmT); ahead = null;
     v.doc.onerror = e => { if (V === v && e.name !== 'AbortError') fail(e); };
     try { await v.doc.ready; if (V !== v) return; if (v.doc.err) throw v.doc.err; const pg = await v.doc.pdf.getPage(1); if (V !== v) return; const b = pg.getViewport({ scale: 1 }); v.sizes = Array.from({ length: v.doc.n }, () => null); v.base = b.width / b.height; v.sizes[0] = v.base; }
     catch (e) { if (V === v && e.name !== 'AbortError') fail(e); return; }
     v.msg.hidden = true; const p = S.prog(it.id), start = v.o.page || (p && !p.d && p.p > 1 ? Math.min(p.p, v.doc.n) : 1); v.page = start; layout(); show(start); v.sl.max = v.doc.n; if (!store.get('hint')) { store.set('hint', 1); v.root.classList.add('bars'); } bars(true); clearTimeout(v.bt); v.bt = setTimeout(() => bars(false), 2600);
   }
   function fail(e) {
-    const v = V, bad = e.name === 'InvalidPDFException' || e.c === 'pdf', gone = e.c === 'missing' || e.c === 'denied', nx = S.next(v.it); v.doc.err = null; v.msg.hidden = false; bars(true);
-    v.msg.replaceChildren(h('div', { class: 'rd-err' }, h('h2', {}, bad ? 'This file cannot be read' : gone ? 'Not available right now' : e.c === 'net' ? 'Connection lost' : 'The page did not load'), h('p', {}, bad ? 'The PDF looks damaged. The original file was not changed.' : e.c ? e.message : 'Try again. Your place is saved.'),
+    const v = V, lock = e.name === 'PasswordException', bad = lock || e.name === 'InvalidPDFException' || e.c === 'pdf', gone = e.c === 'missing' || e.c === 'denied', nx = S.next(v.it); v.doc.err = null; v.msg.hidden = false; bars(true);
+    v.msg.replaceChildren(h('div', { class: 'rd-err' }, h('h2', {}, lock ? 'This PDF has a password' : bad ? 'This file cannot be read' : gone ? 'Not available right now' : e.c === 'net' ? 'Connection lost' : 'The page did not load'), h('p', {}, lock ? 'The file was locked by whoever made it, so it cannot be shown here. Replace it in Google Drive with an unlocked copy you are allowed to use.' : bad ? 'The PDF looks damaged. The original file was not changed.' : e.c ? e.message : 'Try again. Your place is saved.'),
       h('div', { class: 'row' }, h('button', { class: 'btn pri', onclick: () => { const pg = v.page; v.doc.close(); v.pages.forEach(drop); v.pages.clear(); clearSheets(); v.o = { page: pg }; load(); } }, 'Retry'), (bad || gone) && nx && h('button', { class: 'btn', onclick: () => go(nx) }, 'Open ' + nx.label), h('button', { class: 'btn', onclick: () => MCApp.leaveReader() }, 'Close'))));
   }
 
@@ -94,7 +105,7 @@
   function turn(k, move = true) {
     const v = V; if (!v.sp || v.vert) return; if (k < 0) { v.drag = 0; place(true); return; } if (k > v.sp.length) { const n = S.next(v.it); if (n && R.state(S.prog(v.it.id)) === 'done') return go(n); v.drag = 0; place(true); return; }
     reset(); const from = v.cur; v.cur = k; v.drag = 0; for (const i of [k, k + 1, k - 1]) if (i >= 0 && i <= v.sp.length) sheet(i); for (const [i, el] of v.sheets) if (Math.abs(i - k) > 1 && i !== from) { el.remove(); v.sheets.delete(i); }
-    place(move && !quiet.matches); if (k < v.sp.length) { v.page = v.sp[k].includes(v.goal) ? v.goal : v.sp[k][0]; v.goal = 0; paint(k); dwell(v.sp[k]); if (k >= v.sp.length - 3) prepare(); } else { finishCard(v.sheets.get(k)); note(true); bars(false); } num();
+    place(move && !quiet.matches); if (k < v.sp.length) { v.page = v.sp[k].includes(v.goal) ? v.goal : v.sp[k][0]; v.goal = 0; paint(k); dwell(v.sp[k]); if (k >= v.sp.length / 2 - 1) prepare(); } else { finishCard(v.sheets.get(k)); note(true); bars(false); } num();
   }
   function place(anim) { const v = V, d = dir(); for (const [i, el] of v.sheets) { el.classList.toggle('mv', !!anim); el.style.transform = `translate3d(calc(${(i - v.cur) * d * 100}% + ${v.drag}px),0,0)`; el.inert = i !== v.cur; } }
   function sheet(i) {
@@ -124,7 +135,7 @@
     const v = V; if (!v.vio) {
       clearSheets(); const col = h('div', { class: 'col', style: { '--z': v.z } }); v.sizes.forEach((a, k) => col.append(h('div', { class: 'pg', 'data-p': k + 1, style: { aspectRatio: String(a || v.base) } }, h('i', { class: 'spin' })))); const end = h('div', { class: 'vend' }); col.append(end); v.stage.append(col); finishCard(end);
       v.vio = new IntersectionObserver(es => { for (const e of es) { const q = +e.target.dataset.p; if (e.isIntersecting) draw(q, 1).then(() => V === v && mount(q), x => { if (V === v && !/Cancel|Abort/.test(x.name)) fail(x); }); else { const x = v.pages.get(q); if (x) { drop(x); v.pages.delete(q); e.target.replaceChildren(h('i', { class: 'spin' })); } } } }, { root: v.stage, rootMargin: '120% 0px' }); col.querySelectorAll('.pg').forEach(e => v.vio.observe(e));
-      v.stage.onscroll = () => { if (V !== v || !v.vert) return; v.act = Date.now(); const m = v.stage.getBoundingClientRect(), e = document.elementsFromPoint(m.left + m.width / 2, m.top + m.height / 2).find(x => x.dataset?.p); if (e && +e.dataset.p !== v.page) { v.page = +e.dataset.p; num(); dwell([v.page]); if (v.page >= v.doc.n - 2) prepare(); } if (v.stage.scrollTop + v.stage.clientHeight > v.stage.scrollHeight - 80) finishCard(end); };
+      v.stage.onscroll = () => { if (V !== v || !v.vert) return; v.act = Date.now(); const m = v.stage.getBoundingClientRect(), e = document.elementsFromPoint(m.left + m.width / 2, m.top + m.height / 2).find(x => x.dataset?.p); if (e && +e.dataset.p !== v.page) { v.page = +e.dataset.p; num(); dwell([v.page]); if (v.page >= v.doc.n / 2) prepare(); } if (v.stage.scrollTop + v.stage.clientHeight > v.stage.scrollHeight - 80) finishCard(end); };
     }
     v.page = p; const e = v.stage.querySelector(`[data-p="${p}"]`); v.stage.scrollTop = p === 1 ? 0 : e.offsetTop; num(); dwell([p]);
   }
@@ -136,7 +147,9 @@
   function note(now) { const v = V; if (!v?.doc?.n) return; const pages = Object.keys(v.seen).join(','); if (!pages && !v.secs) return; if (!pages && !S.prog(v.it.id)) return; v.seen = {}; const s = v.secs; v.secs = 0; const r = S.event(v.it.id, { p: v.page, n: v.doc.n, v: pages, s }, now); if (r.finished) finished(); }
   function tick() { if (V && !document.hidden && V.doc?.n && Date.now() - V.act < 60000) V.secs++; }
   function finished() { const v = V, it = v.it, vol = it.v && S.by.v[it.v]; S.flush(); if (vol && vol.kind === 'volume') { const t = S.T.v[it.v]; if (t.d === t.n) v.vol = vol; } }
-  function prepare() { const n = S.next(V.it); if (n && !ahead && !(navigator.connection?.saveData)) ahead = new Doc(n.id); }
+  function prepare() { const n = S.next(V.it); if (n) warm(n); }
+  /* Gets one likely file ready: the next chapter while reading, or the one behind Continue on the home page. */
+  function warm(it) { if (ahead?.id === it.id || (V && V.it === it) || navigator.connection?.saveData) return; ahead?.close(); const d = ahead = new Doc(it, it.size > 15 * 1048576); d.ready.catch(() => { d.failed = true; }); }
 
   function finishCard(el) {
     const v = V, it = v.it, n = S.next(it), p = S.prog(it.id), done = !!p?.d, gap = n ? S.skipped(it, n) : [], vol = it.v && S.by.v[it.v], ser = S.by.s[it.s], g = vol && vol.kind !== 'group' ? ['v', vol.id, vol.title] : ['s', ser.id, ser.title], t = S.T[g[0]][g[1]], u = S.unit([it]);
@@ -180,5 +193,5 @@
     if (v.vert) return; const onBtn = e.target.closest?.('button'), d = dir(); let t = null; if (k === 'ArrowRight') t = v.cur + d; else if (k === 'ArrowLeft') t = v.cur - d; else if ((k === ' ' && !onBtn) || k === 'PageDown') t = v.cur + 1; else if (k === 'PageUp') t = v.cur - 1; else if (k === 'Home') t = 0; else if (k === 'End') t = v.sp.length - 1; if (t !== null) { e.preventDefault(); turn(t); }
   });
   addEventListener('pagehide', () => note(true)); document.addEventListener('visibilitychange', () => { if (document.hidden) note(true); }); addEventListener('mc-sync', () => V?.sync());
-  window.MCReader = { open: openReader, close: () => closeReader(), clear: () => { ahead?.close(); ahead = null; }, get view() { return V && { page: V.page, n: V.doc?.n, cur: V.cur, spreads: V.sp, z: V.z, canvases: V.pages.size, loaded: V.doc?.loaded, size: V.doc?.size, item: V.it, vert: V.vert }; } };
+  window.MCReader = { open: openReader, warm, close: () => closeReader(), clear: () => { ahead?.close(); ahead = null; }, get view() { return V && { page: V.page, n: V.doc?.n, cur: V.cur, spreads: V.sp, z: V.z, canvases: V.pages.size, loaded: V.doc?.loaded, size: V.doc?.size, item: V.it, vert: V.vert }; } };
 })();

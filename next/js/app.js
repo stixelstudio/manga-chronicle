@@ -28,6 +28,7 @@
   function Home() {
     title(''); if (!S.lib.items.length) return [empty('Your library is empty', 'Open Host Studio and choose Sync Now to bring in your manga.', h('a', { class: 'btn pri', href: '#/studio' }, 'Open Host Studio'))];
     const c = S.current(), T = S.T, rk = R.rank(T.done), out = [];
+    clearTimeout(App.warmT); if (c && S.server) App.warmT = setTimeout(() => { if (!MCReader.view) MCReader.warm(c); }, 1200);
     if (c) { const x = itemState(c), s = S.by.s[c.s], v = c.v && S.by.v[c.v].kind === 'volume' ? S.by.v[c.v].title + ' · ' : '';
       out.push(h('section', { class: 'hero' }, h('a', { href: '#/read/' + c.id, tabindex: '-1', 'aria-hidden': 'true' }, cover(c.id, c.label, { s: c.s })), h('div', {}, h('h1', {}, h('a', { href: '#/s/' + s.id }, c.kind === 'title' ? c.label : s.title)), h('p', { class: 'lead' }, c.kind === 'title' ? s.title : v + c.label + (c.sub ? ': ' + c.sub : '')), h('div', { class: 'hero-p' }, bar(0, 1, x.frac), h('span', {}, x.st === 'reading' ? x.text + ' · ' + x.pct + ' read' : 'Up next')), h('a', { class: 'btn pri big', href: '#/read/' + c.id }, x.st === 'reading' ? 'Continue reading' : 'Read ' + c.label)))); }
     else out.push(h('section', { class: 'start' }, h('h1', {}, T.done ? 'What would you like to read next?' : 'Pick something to start'), h('p', { class: 'lead' }, T.done ? 'Everything you opened is finished.' : 'Your place is saved automatically on every device.')));

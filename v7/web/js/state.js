@@ -5,7 +5,7 @@
   const emit = n => dispatchEvent(new CustomEvent('mc-' + n));
 
   S.setLib = raw => {
-    const items = raw.items.map(a => ({ id: a[0], s: a[1], v: a[2], label: a[3], sub: a[4], kind: a[5], added: a[6], fresh: a[7], ok: a[8] })), by = { s: {}, v: {}, i: {} }, kids = { s: {}, v: {}, sv: {} };
+    const items = raw.items.map(a => ({ id: a[0], s: a[1], v: a[2], label: a[3], sub: a[4], kind: a[5], added: a[6], fresh: a[7], ok: a[8], size: a[9] || 0 })), by = { s: {}, v: {}, i: {} }, kids = { s: {}, v: {}, sv: {} };
     raw.series.forEach((s, k) => { by.s[s.id] = s; s.k = k; kids.s[s.id] = []; kids.sv[s.id] = []; }); raw.volumes.forEach(v => { by.v[v.id] = v; kids.v[v.id] = []; kids.sv[v.s].push(v); });
     items.forEach((i, k) => { i.k = k; by.i[i.id] = i; kids.s[i.s].push(i); if (i.v) kids.v[i.v].push(i); });
     S.lib = { rev: raw.rev, t: raw.t, series: raw.series, volumes: raw.volumes, items }; S.by = by; S.kids = kids; store.set('lib', raw); S.count();
@@ -14,7 +14,7 @@
   S.setMe = me => { S.me = me; const q = queue(); q.forEach(apply); S.count(); saveMe(); };
   let sm; const saveMe = () => { clearTimeout(sm); sm = setTimeout(() => store.set('me', S.me), 800); };
   S.restore = () => { const l = store.get('lib'), m = store.get('me'); if (l && m) { S.me = m; S.setLib(l); return true; } return false; };
-  S.boot = async () => { const d = await call('boot', { rev: S.lib ? S.lib.rev : 0 }); S.me = S.me || d.me; if (d.lib) S.setLib(d.lib); S.setMe(d.me); emit('change'); };
+  S.boot = async () => { const d = await call('boot', { rev: S.lib ? S.lib.rev : 0 }); S.server = d.version; S.me = S.me || d.me; if (d.lib) S.setLib(d.lib); S.setMe(d.me); emit('change'); };
   S.pull = async () => { if (!S.me || !S.lib) return; const d = await call('me', { rev: S.me.rev }, { tries: 0 }); if (d.me) { S.setMe(d.me); emit('change'); } };
   S.clear = () => { ['lib', 'me', 'q', 'reader', 'host'].forEach(store.del); S.lib = S.me = S.T = null; };
 

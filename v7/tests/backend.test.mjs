@@ -25,15 +25,15 @@ test('G1 access: roles, wrong codes, revoke, lockout', () => {
   for (let i = 0; i < 6; i++) B.post({ a: 'login', key: 'x' }); B.no({ a: 'login', key: KEY }, 'locked');
   B.fn('resetHostPassword'); B.no({ a: 'overview', t: B.t }, 'signin');
 });
-test('G1 privacy: no Drive id, folder id or token reaches the reader; media pass is bound to one device', () => {
+test('G1 privacy: no Drive id, folder id or token reaches the reader; parts need a session and a known item', () => {
   const B = world(); B.ready(); const L = B.lib(), i = L.items[0]; const o = B.ok({ a: 'open', t: B.r, id: i.id }), all = JSON.stringify([B.ok({ a: 'boot', t: B.r }), { ...o, parts: 0 }, B.ok({ a: 'overview', t: B.t }), B.ok({ a: 'issues', t: B.t })]);
   for (const id of B.D.F.keys()) A.ok(!all.includes(id), 'leaked ' + id); A.ok(!all.includes('SIM-OWNER-TOKEN'));
-  B.ok({ a: 'media', t: B.r, pass: o.pass, r: [[0, 10]] }); B.no({ a: 'media', t: B.t, pass: o.pass, r: [[0, 10]] }, 'expired'); B.no({ a: 'media', t: B.r, pass: 'A' + o.pass.slice(1), r: [[0, 10]] }, 'expired'); B.no({ a: 'media', t: B.r, pass: o.pass, r: [[9e9, 9e9 + 5]] }, 'range'); B.no({ a: 'media', t: B.r, pass: o.pass, r: [] }, 'range');
+B.ok({ a: 'media', t: B.r, id: i.id, r: [[0, 10]] }); B.no({ a: 'media', id: i.id, r: [[0, 10]] }, 'signin'); B.no({ a: 'media', t: B.r, id: 'guessedguessed', r: [[0, 10]] }, 'missing'); B.no({ a: 'media', t: B.r, id: i.id, r: [[9e9, 9e9 + 5]] }, 'range'); B.no({ a: 'media', t: B.r, id: i.id, r: [] }, 'range');
 });
 test('media parts rebuild the original PDF exactly', () => {
   const big = MCSim.pdf('Big', 'x', 60, 10), pad = new Uint8Array(4_000_000).fill(37); const B = world(D => { const c = MCFixtures(D); D.pdf(c.sources[0].root, 'Chapter 99.pdf', { meta: { make: null, bytes: Uint8Array.from([...big, ...pad]) } }, 'bigbigbigbigbigbigbigbigbigbigbig1'); return c; }); B.ready();
   const it = B.lib().items.find(i => i.label === 'Chapter 99'), o = B.ok({ a: 'open', t: B.r, id: it.id }), buf = Buffer.alloc(o.size); for (const p of o.parts) Buffer.from(p.d, 'base64').copy(buf, p.a);
-  for (let a = 1572864; a < o.size; a += 1e6) Buffer.from(B.ok({ a: 'media', t: B.r, pass: o.pass, r: [[a, Math.min(a + 1e6, o.size)]] })[0], 'base64').copy(buf, a);
+  for (let a = 1572864; a < o.size; a += 1e6) Buffer.from(B.ok({ a: 'media', t: B.r, id: it.id, r: [[a, Math.min(a + 1e6, o.size)]] })[0], 'base64').copy(buf, a);
   A.equal(Buffer.compare(buf, Buffer.from(B.D.F.get('bigbigbigbigbigbigbigbigbigbigbig1').bytes)), 0);
 });
 test('G3 source files are never written, moved or deleted; the token can only write its own files', () => {

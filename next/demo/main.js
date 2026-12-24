@@ -1,7 +1,7 @@
 /* Manga Chronicle ONE backend. Google Apps Script web app, runs as the library owner.
    Source PDFs are only ever read. The script can write only to files it created itself (drive.file scope). */
-var VERSION = '7.1.0', API = 'https://www.googleapis.com/', FOLDER = 'application/vnd.google-apps.folder';
-var READER_DAYS = 180, HOST_HOURS = 12, MAX_CHUNK = 3 * 1024 * 1024, NS = 'Manga Chronicle ONE v7';
+var VERSION = '7.1.1', API = 'https://www.googleapis.com/', FOLDER = 'application/vnd.google-apps.folder';
+var READER_DAYS = 180, HOST_DAYS = 30, MAX_CHUNK = 3 * 1024 * 1024, NS = 'Manga Chronicle ONE v7';
 
 /* ================= Entry points ================= */
 function doGet() { return out({ ok: true, d: { app: 'Manga Chronicle ONE', version: VERSION } }); }
@@ -122,7 +122,7 @@ function guard(fn) { // wrong codes slow down, then pause sign-in for everyone w
   throw err('wrong', 'That code or password is not correct.');
 }
 function open_(role, profile, device, linkId) {
-  prune(); var t = random() + random().slice(0, 10), x = Date.now() + (role === 'host' ? HOST_HOURS * 3600000 : READER_DAYS * 86400000);
+  prune(); var t = random() + random().slice(0, 10), x = Date.now() + (role === 'host' ? HOST_DAYS * 86400000 : READER_DAYS * 86400000);
   props().setProperty('S:' + hash(t), JSON.stringify({ r: role, p: profile, x: x, c: Date.now(), n: text(device, 40), l: linkId || '' }));
   return { token: t, role: role, until: x };
 }
@@ -158,10 +158,10 @@ function publicLib(L) {
       ids.forEach(function (x) {
         var i = L.items[x];
         if (i.v && !seen[i.v]) { seen[i.v] = 1; V.push({ id: i.v, s: id, title: L.volumes[i.v].title2 || L.volumes[i.v].title, kind: L.volumes[i.v].kind }); }
-        I.push([x, id, i.v || '', i.title2 || i.label, i.sub || '', i.kind, i.added || 0, i.fresh ? 1 : 0, i.ok ? 1 : 0]);
+        I.push([x, id, i.v || '', i.title2 || i.label, i.sub || '', i.kind, i.added || 0, i.fresh ? 1 : 0, i.ok ? 1 : 0, i.bytes || 0]);
       });
     });
-  return { rev: L.rev, t: L.t, series: S, volumes: V, items: I };
+  return { v: 2, rev: L.rev, t: L.t, series: S, volumes: V, items: I };
 }
 function order(L, a, b) {
   var x = a.v ? L.volumes[a.v] : null, y = b.v ? L.volumes[b.v] : null, k = function (v) { return !v ? 0 : v.kind === 'ongoing' ? 1 : 0; };
@@ -207,14 +207,6 @@ function source(id) {
   var i = lib().items[id]; if (!i || i.hide) throw err('missing', 'This chapter is not in the library.');
   if (!i.ok) throw err('missing', 'This chapter is not available in Google Drive right now.');
   v = { src: i.src, n: i.bytes }; c.put('src:' + id, JSON.stringify(v), 21600); return v;
-}
-/* A media pass is tied to one signed-in device and one file, and expires. The browser never learns the Drive id. */
-function pass(ses, src, size) { var x = Date.now() + 6 * 3600000, body = [scramble(src, ses.k + x), size, x].join('.'); return body + '.' + hmac(body + ses.k); }
-function unpass(ses, p) { var a = String(p).split('.'); if (a.length !== 4 || !same(a[3], hmac(a.slice(0, 3).join('.') + ses.k)) || Number(a[2]) < Date.now()) throw err('expired', 'Open the chapter again.'); return { src: scramble(a[0], ses.k + a[2], true), n: Number(a[1]) }; }
-function scramble(s, salt, back) {
-  var A = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_', key = hmac('m1' + salt) + hmac('m2' + salt) + hmac('m3' + salt), o = '';
-  for (var i = 0; i < s.length; i++) { var a = A.indexOf(s[i]), k = A.indexOf(key[i % key.length]); if (a < 0) throw err('expired', 'Open the chapter again.'); o += A[(back ? a - k + 64 : a + k) % 64]; }
-  return o;
 }
 function rangeReq(src, a, b) { return reqOf('drive/v3/files/' + encodeURIComponent(src) + '?alt=media&supportsAllDrives=true', { headers: { Range: 'bytes=' + a + '-' + b } }); }
 function part(r) { check(r); return Utilities.base64Encode(r.getContent()); }
@@ -451,6 +443,7 @@ var ROUTES = {
   logout: [1, function (q, s) { props().deleteProperty(s.k); return {}; }],
 
   boot: [1, function (q, s) {
+    if (pub().rev && pub().v !== 2) locked(function () { saveLib(lib()); }); // made by an older version
     var P = progress(s.p), L = pub();
     if (s.r === 'reader' && s.x - Date.now() < READER_DAYS * 43200000) { s.x = Date.now() + READER_DAYS * 86400000; var k = s.k; props().setProperty(k, JSON.stringify({ r: s.r, p: s.p, x: s.x, c: s.c, n: s.n, l: s.l })); }
     return { version: VERSION, role: s.r, lib: q.rev === L.rev && q.rev ? null : L, me: shared(P) };
@@ -461,10 +454,10 @@ var ROUTES = {
     var f = source(q.id), n = f.n, a = Math.min(n, 1572864), req = [rangeReq(f.src, 0, a - 1)], tail = n > a ? Math.max(a, Math.floor((n - 196608) / 65536) * 65536) : 0; if (tail) req.push(rangeReq(f.src, tail, n - 1));
     var r = many(req); if (r[0].getResponseCode() === 404 || r[0].getResponseCode() === 403) CacheService.getScriptCache().remove('src:' + q.id);
     var head = part(r[0]); if (Utilities.newBlob(Utilities.base64Decode(head.slice(0, 1364))).getDataAsString('ISO-8859-1').indexOf('%PDF') < 0) throw err('pdf', 'This file is not a readable PDF.');
-    return { pass: pass(s, f.src, n), size: n, parts: [{ a: 0, d: head }].concat(tail ? [{ a: tail, d: part(r[1]) }] : []) };
+    return { size: n, parts: [{ a: 0, d: head }].concat(tail ? [{ a: tail, d: part(r[1]) }] : []) };
   }],
   media: [1, function (q, s) { // several parts of one file in one trip
-    var f = unpass(s, q.pass), sum = 0, r = (q.r || []).slice(0, 40).map(function (x) { var a = Math.floor(x[0]), b = Math.min(Math.floor(x[1]), f.n); if (!(a >= 0 && b > a)) throw err('range', 'Invalid part.'); sum += b - a; return [a, b]; });
+    var f = source(q.id), sum = 0, r = (q.r || []).slice(0, 40).map(function (x) { var a = Math.floor(x[0]), b = Math.min(Math.floor(x[1]), f.n); if (!(a >= 0 && b > a)) throw err('range', 'Invalid part.'); sum += b - a; return [a, b]; });
     if (!r.length || sum > MAX_CHUNK) throw err('range', 'Invalid part.'); return many(r.map(function (x) { return rangeReq(f.src, x[0], x[1] - 1); })).map(part);
   }],
 
