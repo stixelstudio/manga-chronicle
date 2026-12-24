@@ -64,6 +64,14 @@ section{margin-top:38px}section:first-child{margin-top:8px}
 .list .item{display:flex;align-items:center;gap:14px;background:var(--surface);border-radius:18px;padding:10px;contain-intrinsic-size:auto 100px}
 .list .open{display:grid;grid-template-columns:52px 1fr;column-gap:14px;align-items:center;flex:1}.list .cover{grid-row:1/4;border-radius:9px;font-size:0;padding:0}.list .t{margin:0}.list .s{margin:0 0 6px}.list .acts{margin:0;flex:none}.list .tick{display:none}
 
+/* Saved on this device */
+.item{position:relative}
+.dl{position:absolute;left:4px;top:4px;width:44px;height:44px;display:grid;place-items:center;z-index:2}
+.dl span{width:34px;height:34px;border-radius:50%;background:rgba(13,14,21,.8);display:grid;place-items:center}.dl svg{width:19px;height:19px}
+.dl[data-st=saved] span{background:var(--accent)}
+.dl[data-st=wait] span{border:3px solid #ffffff3a;border-top-color:var(--accent-text)}.dl[data-st=busy] span{border:3px solid #ffffff3a;border-top-color:var(--accent-text);animation:sp .8s linear infinite}.dl[data-st=busy] svg{display:none}
+.list .dl{position:static;flex:none}.list .dl[data-st=""] span{background:var(--raised)}
+
 /* Continue reading */
 .cont{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr))}
 .resume{background:var(--surface);border-radius:var(--r);padding:14px;display:grid;grid-template-columns:92px 1fr;gap:16px;align-items:center;text-align:left;width:100%}
@@ -126,13 +134,13 @@ body.locked #toast{bottom:calc(92px + var(--sb))}
  .top{-webkit-backdrop-filter:none;backdrop-filter:none;background:var(--bg)}
  .brand{display:none}.search{flex:1}
  .tabs{position:fixed;z-index:6;left:0;right:0;bottom:0;margin:0;background:rgba(18,20,29,.95);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);padding:6px 12px calc(6px + var(--sb));justify-content:space-around}
- .tabs a{flex-direction:column;gap:1px;font-size:12px;padding:4px 20px;border-radius:14px;min-height:50px}.tabs a[aria-current=page]{background:none;color:var(--accent-text)}
+ .tabs a{flex-direction:column;gap:1px;font-size:12px;padding:4px 12px;min-width:66px;align-items:center;border-radius:14px;min-height:50px}.tabs a[aria-current=page]{background:none;color:var(--accent-text)}
  main{padding-bottom:calc(100px + var(--sb))}#toast{bottom:calc(84px + var(--sb))}
  .grid,.grid.series{grid-template-columns:repeat(2,minmax(0,1fr));gap:24px 14px}
  .hero{align-items:start}.list .acts .btn:not(.sq){display:none}
  .pno span{display:none}
 }
-@media(min-width:700px) and (max-width:900px){.brand{display:none}.tabs a{padding:0 13px}}
+@media(min-width:700px) and (max-width:900px){.brand{display:none}.tabs a{padding:0 11px}.tabs a svg{display:none}}
 @media(prefers-reduced-motion:reduce){*{animation-duration:.01s!important;transition:none!important}.pg.wait::after,.spin{animation-duration:2s!important}}
 </style>
 <script src="https://accounts.google.com/gsi/client" async defer></script>
@@ -169,7 +177,7 @@ body.locked #toast{bottom:calc(92px + var(--sb))}
 
 <script type="module">
 /* ---------- Configuration ---------- */
-const VERSION='6.0.2';
+const VERSION='6.1.0';
 const PDFJS='https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/';
 const CLIENT='954993448042-dg2kpb2gqfmut2rb44mmb99aj47h67tl.apps.googleusercontent.com';
 const SCOPE='https://www.googleapis.com/auth/drive.readonly https://www.googleapis.com/auth/drive.file';
@@ -181,7 +189,7 @@ const $=id=>document.getElementById(id), sleep=ms=>new Promise(r=>setTimeout(r,m
 const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const load=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}};
 const save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));return true}catch{return false}};
-const P={back:'M15 5l-7 7 7 7',left:'M15 5l-7 7 7 7',right:'M9 5l7 7-7 7',check:'M5 12.5l4.5 4.5L19 7.5',search:'M11 4a7 7 0 100 14 7 7 0 000-14zM20 20l-4-4',lib:'M4 5h4v14H4zM10 5h4v14h-4zM16.5 5.6l3.6-.9 3 13-3.6.9z',book:'M12 6c-2-1.6-5-2-9-2v14c4 0 7 .4 9 2 2-1.6 5-2 9-2V4c-4 0-7 .4-9 2zM12 6v14',gear:'M4 7h10M18 7h2M4 17h2M10 17h10M14 7a2 2 0 104 0 2 2 0 00-4 0M6 17a2 2 0 104 0 2 2 0 00-4 0',full:'M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5',grid:'M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z',list:'M4 6h16M4 12h16M4 18h16'};
+const P={back:'M15 5l-7 7 7 7',left:'M15 5l-7 7 7 7',right:'M9 5l7 7-7 7',check:'M5 12.5l4.5 4.5L19 7.5',search:'M11 4a7 7 0 100 14 7 7 0 000-14zM20 20l-4-4',lib:'M4 5h4v14H4zM10 5h4v14h-4zM16.5 5.6l3.6-.9 3 13-3.6.9z',book:'M12 6c-2-1.6-5-2-9-2v14c4 0 7 .4 9 2 2-1.6 5-2 9-2V4c-4 0-7 .4-9 2zM12 6v14',gear:'M4 7h10M18 7h2M4 17h2M10 17h10M14 7a2 2 0 104 0 2 2 0 00-4 0M6 17a2 2 0 104 0 2 2 0 00-4 0',full:'M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5',grid:'M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z',list:'M4 6h16M4 12h16M4 18h16',down:'M12 4v11M7 10.5l5 5 5-5M5 20h14'};
 const icon=n=>`<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="${P[n]}"/></svg>`;
 let toastT;function toast(msg,label,fn,ms=5000){const t=$('toast');t.textContent=msg;if(label){const b=document.createElement('button');b.textContent=label;b.onclick=()=>{t.hidden=true;fn()};t.append(b)}t.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>t.hidden=true,ms)}
 class Fail extends Error{constructor(cat,msg,status){super(msg);this.cat=cat;this.status=status}}
@@ -191,9 +199,10 @@ let index=load('mc4index',[]), progress=load('mc4progress',{}), dirty=load('mc6d
 let failed=load('mc6failed',{}), prefs={mode:'single',dir:'rtl',fit:'page',view:'grid',...load('mc6prefs',{})};
 let filter='all', coverMap=new Map(load('mc6covers',[])); // sourceId -> [coverFileId,pages,bytes]
 if(localStorage.getItem('mc6v5progress')===null)save('mc6v5progress',{progress,last:load('mc4last',null)}); // untouched V5 snapshot
+let saved=load('mc6saved',{}), dlq=load('mc6queue',[]); // chapters on this device, and the ones waiting to be saved
 let byId=new Map(), order=new Map();
 function reindex(){
-  byId=new Map(index.map(f=>[f.id,f]));order=new Map();
+  byId=new Map([...Object.values(saved).map(x=>x.f),...index].map(f=>[f.id,f]));order=new Map();
   // Volumes in numeric order; folders without a number (e.g. "ONGOING") go last.
   const key=f=>f.path.join(' / '), nat=(a,b)=>a.localeCompare(b,undefined,{numeric:true}), has=s=>/\d/.test(s)||!s?0:1;
   for(const s of SERIES)order.set(s.id,index.filter(f=>f.root===s.id).sort((a,b)=>has(key(a))-has(key(b))||nat(key(a),key(b))||nat(title(a),title(b))));
@@ -224,7 +233,7 @@ function connect(){
       error_callback:()=>no(new Fail('auth','The Google sign-in window was closed or blocked.'))
     }).requestAccessToken({prompt:''});
   });
-  waiting.then(()=>{drawConn();if(!synced){synced=true;afterConnect()}else pushProgress()},()=>{}).finally(()=>{waiting=null});
+  waiting.then(()=>{drawConn();if(!synced){synced=true;afterConnect()}else pushProgress();runSaves()},()=>{}).finally(()=>{waiting=null});
   return waiting;
 }
 // Call straight from a tap: Safari only allows the sign-in window during a user gesture.
@@ -327,9 +336,13 @@ async function pushProgress(){
 }
 document.addEventListener('visibilitychange',async()=>{
   if(document.hidden)return pushProgress();
+  runSaves();
   if(live()&&cloudFiles.progress&&!R.open)try{if(merge((await readData(cloudFiles.progress)).progress||{}))refresh()}catch{}
 });
-addEventListener('online',()=>pushProgress());
+addEventListener('online',()=>{
+  if(!window.google?.accounts){const g=document.createElement('script');g.src='https://accounts.google.com/gsi/client';document.head.append(g)} // the app was opened offline
+  pushProgress();runSaves();
+});
 
 /* ---------- Library scan ---------- */
 let scanning='';
@@ -361,11 +374,13 @@ const store=()=>window.caches?caches.open('mc6-covers').catch(()=>null):null;
 function keepThumb(id,blob){const u=URL.createObjectURL(blob);thumbs.set(id,u);if(thumbs.size>400){const[k,v]=thumbs.entries().next().value;URL.revokeObjectURL(v);thumbs.delete(k)}return u}
 async function thumb(id){
   if(thumbs.has(id))return thumbs.get(id);
-  if(!coverMap.has(id))return null;
+  if(!coverMap.has(id)&&!saved[id])return null;
   if(pending.has(id))return pending.get(id);
   const job=(async()=>{
     await slot();
     try{
+      const own=saved[id]&&await(await box())?.match(coverKey(id));if(own)return keepThumb(id,await own.blob());
+      if(!coverMap.has(id))return null;
       const c=await store(), key='/mc6-cover/'+coverMap.get(id)[0], hit=await c?.match(key);
       if(hit)return keepThumb(id,await hit.blob());
       if(!live())return null;
@@ -379,9 +394,9 @@ async function thumb(id){
 const io=new IntersectionObserver(es=>{for(const e of es)if(e.isIntersecting){io.unobserve(e.target);const el=e.target;thumb(el.dataset.cover).then(u=>{if(!u)return;const i=new Image();i.alt='';i.src=u;el.append(i)}).catch(()=>{})}},{rootMargin:'400px'});
 
 /* ---------- PDF loading ---------- */
-let pdfjsP;const pdfjs=()=>pdfjsP??=import(PDFJS+'legacy/build/pdf.min.mjs').then(m=>{m.GlobalWorkerOptions.workerSrc=PDFJS+'legacy/build/pdf.worker.min.mjs';return m}).catch(()=>{pdfjsP=null;throw new Fail('network','The page viewer could not be downloaded. Check your internet and try again.')});
-async function openPdf(f,signal,onProgress){
-  const lib=pdfjs();lib.catch(()=>{});
+const pdfFrom=dir=>import(dir+'pdf.min.mjs').then(m=>{m.GlobalWorkerOptions.workerSrc=dir+'pdf.worker.min.mjs';return m});
+let pdfjsP;const pdfjs=()=>pdfjsP??=pdfFrom(new URL('pdfjs/',document.baseURI).href).catch(()=>pdfFrom(PDFJS+'legacy/build/')).catch(()=>{pdfjsP=null;throw new Fail('network','The page viewer could not be downloaded. Check your internet and try again.')});
+async function fetchPdf(f,signal,onProgress){
   const r=await api(`drive/v3/files/${encodeURIComponent(f.id)}?alt=media&supportsAllDrives=true`,{},signal);
   const total=Number(f.size)||0;let data;
   try{
@@ -389,9 +404,114 @@ async function openPdf(f,signal,onProgress){
     else data=new Uint8Array(await r.arrayBuffer());
   }catch(e){if(signal?.aborted)throw e;throw new Fail('network','The download was interrupted. Try again.')}
   if(!new TextDecoder('latin1').decode(data.subarray(0,1024)).includes('%PDF'))throw new Fail('not-pdf','Google Drive did not return a PDF for this file.');
-  const m=await lib;
+  return data;
+}
+async function openPdf(f,signal,onProgress){
+  const lib=pdfjs();lib.catch(()=>{});
+  const data=await savedPdf(f.id)||await fetchPdf(f,signal,onProgress), m=await lib;
+  if(signal?.aborted)throw new DOMException('','AbortError');
   try{return await m.getDocument({data,cMapUrl:PDFJS+'cmaps/',cMapPacked:true,standardFontDataUrl:PDFJS+'standard_fonts/'}).promise}
   catch(e){throw new Fail(e.name==='PasswordException'?'password':'pdf-parse',e.name==='PasswordException'?'This PDF is password protected.':'This PDF could not be read ('+(e.name||'error')+').')}
+}
+
+/* ---------- Saved chapters. PDFs are copied to this device only; nothing in Drive changes ---------- */
+const canSave=/^https?:$/.test(location.protocol)&&!!window.caches;
+const box=()=>canSave?caches.open('mc6-offline').catch(()=>null):null;
+const pdfKey=id=>'/mc6-offline/'+encodeURIComponent(id), coverKey=id=>'/mc6-offcover/'+encodeURIComponent(id);
+const dl={on:false,id:null,n:0,abort:null,note:''};
+const mb=n=>n>=1073741824?(n/1073741824).toFixed(1)+' GB':n>0&&n<1048576?'under 1 MB':(n/1048576).toFixed(0)+' MB';
+const sizeOf=fs=>fs.reduce((n,f)=>n+(saved[f.id]?.n||Number(f.size)||0),0);
+const keepSaved=()=>save('mc6saved',saved), keepQueue=()=>save('mc6queue',dlq);
+async function savedPdf(id){
+  if(!saved[id])return null;
+  const hit=await(await box())?.match(pdfKey(id)).catch(()=>null), data=hit&&new Uint8Array(await hit.arrayBuffer());
+  if(data&&data.length===saved[id].n)return data;
+  delete saved[id];keepSaved();return null; // the browser cleared it
+}
+async function checkSaved(){
+  const c=await box();if(!c)return;
+  const have=new Set((await c.keys()).map(r=>new URL(r.url).pathname));let lost=0;
+  for(const id in saved)if(!have.has(pdfKey(id))){delete saved[id];lost++}
+  if(lost){keepSaved();refresh();toast(`${plural(lost,'saved chapter')} cleared by the browser. Save again to read offline.`)}
+}
+const dlState=id=>saved[id]?'saved':dl.id===id?'busy':dlq.includes(id)?'wait':'';
+const dlLabel={saved:'Remove from this device',busy:'Cancel saving',wait:'Cancel saving','':'Save to this device'};
+const dlBtn=f=>canSave?`<button class="dl" data-save="${esc(f.id)}" data-st="${dlState(f.id)}" aria-label="${dlLabel[dlState(f.id)]}: ${esc(title(f))}"><span>${icon(saved[f.id]?'check':'down')}</span></button>`:'';
+function queueSave(fs){
+  fs=fs.filter(f=>!saved[f.id]&&!dlq.includes(f.id));if(!fs.length)return;
+  const n=sizeOf(fs);if(n>500*1048576&&!confirm(`Save ${plural(fs.length,'chapter')}? This needs about ${mb(n)} on this device.`))return;
+  dlq.push(...fs.map(f=>f.id));keepQueue();dl.note='';
+  navigator.storage?.persist?.().catch(()=>{}); // ask the browser not to clear saved chapters
+  toast(fs.length===1?`Saving ${title(fs[0])}`:`Saving ${fs.length} chapters. Keep the app open.`);
+  ensure().then(runSaves,e=>{dl.note='Connect Google to finish saving.';toast(e.message);saveUI()});saveUI();
+}
+function cancelSave(ids){const x=new Set(ids);dlq=dlq.filter(id=>!x.has(id));keepQueue();if(x.has(dl.id))dl.abort?.abort();saveUI()}
+async function removeSaved(ids){
+  const c=await box();for(const id of ids){delete saved[id];await c?.delete(pdfKey(id));await c?.delete(coverKey(id))}
+  keepSaved();reindex();refresh();saveUI();toast(`Removed ${plural(ids.length,'chapter')} from this device`);
+}
+async function runSaves(){
+  if(dl.on||!dlq.length||!canSave||!live())return;
+  dl.on=true;dl.note='';let bad=0, ok=0, tries=0, lock;
+  try{lock=await navigator.wakeLock?.request('screen')}catch{}
+  while(dlq.length){
+    const id=dlq[0], f=byId.get(id);
+    if(!f||saved[id]){dlq.shift();keepQueue();continue}
+    dl.id=id;dl.n=0;dl.abort=new AbortController();saveUI();
+    try{
+      const c=await box();if(!c)throw new Fail('space','This browser does not allow saving on this device.');
+      const data=await fetchPdf(f,dl.abort.signal,n=>{dl.n=n;saveLine()});
+      try{await c.put(pdfKey(id),new Response(data,{headers:{'Content-Type':'application/pdf'}}))}
+      catch{await c.delete(pdfKey(id)).catch(()=>{});throw new Fail('space','There is not enough space on this device. Remove some saved chapters and try again.')}
+      if(dl.abort.signal.aborted){await c.delete(pdfKey(id));continue}
+      saved[id]={f:{id,name:f.name,root:f.root,path:f.path,size:f.size,created:f.created},n:data.length,t:Date.now()};
+      if(!keepSaved()){delete saved[id];await c.delete(pdfKey(id));throw new Fail('space','Browser storage is full. Remove some saved chapters and try again.')}
+      dlq=dlq.filter(x=>x!==id);keepQueue();ok++;tries=0;
+      const u=await thumb(id).catch(()=>null);if(u&&saved[id])await c.put(coverKey(id),new Response(await(await fetch(u)).blob())).catch(()=>{});
+    }catch(e){
+      if(dl.abort.signal.aborted)continue;
+      if(e.cat==='network'&&navigator.onLine&&!document.hidden&&tries++<2){await sleep(1500);continue}
+      if(['auth','network','rate','quota','space'].includes(e.cat)){dl.note=e.cat==='auth'?'Connect Google to finish saving.':e.message;toast(dl.note);break}
+      dlq=dlq.filter(x=>x!==id);keepQueue();bad++;
+    }finally{dl.id=null;dl.abort=null}
+    saveUI();if(route()[0]==='saved')refresh();
+  }
+  dl.on=false;lock?.release().catch(()=>{});
+  if(!dlq.length&&(ok||bad))toast(bad?`${ok} saved, ${bad} could not be saved`:`${plural(ok,'chapter')} saved. Ready to read offline.`);
+  saveUI();if(route()[0]==='saved')refresh();
+}
+function saveLine(){
+  const el=$('dlline');if(!el)return;const f=byId.get(dl.id);
+  el.textContent=f?`Saving ${seriesOf(f).name} · ${title(f)} · ${(dl.n/1048576).toFixed(1)}${f.size?' of '+(f.size/1048576).toFixed(1):''} MB`:dlq.length?dl.note||'Waiting for Google Drive.':'';
+}
+function saveUI(){
+  document.querySelectorAll('[data-save]').forEach(b=>{const id=b.dataset.save, st=dlState(id), f=byId.get(id);if(b.dataset.st===st||!f)return;b.dataset.st=st;b.setAttribute('aria-label',dlLabel[st]+': '+title(f));b.firstElementChild.innerHTML=icon(st==='saved'?'check':'down')});
+  document.querySelectorAll('[data-bulk]').forEach(b=>{b.outerHTML=bulkBtn(bulkFiles(),b.dataset.bulk)});
+  if(R.open&&R.doc&&!$('ropt').hidden)options();
+  if($('dlleft'))$('dlleft').textContent=plural(dlq.length,'chapter')+' left to save';saveLine();
+}
+// The button in a volume saves the volume; in a series it saves the next five unfinished chapters.
+function nextFive(l,from){return l.slice(Math.max(0,l.findIndex(f=>f.id===from?.id))).filter(f=>!isDone(f)&&!saved[f.id]).slice(0,5)}
+function bulkFiles(){const r=route();if(r[0]!=='s')return[];if(r[2]==='v')return filesOf(r[1],r.slice(3).join('/'));const l=filesOf(r[1]);if(new Set(l.map(group)).size<=1)return l;return nextFive(l,continuing().find(x=>x.f.root===r[1])?.f)}
+function bulkBtn(fs,kind){
+  if(!canSave||(!fs.length&&kind==='vol'))return'';
+  const todo=fs.filter(f=>!saved[f.id]), wait=todo.filter(f=>dlq.includes(f.id));
+  const [what,txt]=!todo.length&&kind==='vol'?['drop','Remove from device']:!todo.length?['none','Next chapters saved']:wait.length===todo.length?['stop',`Cancel saving (${wait.length})`]:['go',kind==='vol'?`Save ${todo.length===fs.length?'all':todo.length+' more'} · ${mb(sizeOf(todo))}`:`Save next ${todo.length} · ${mb(sizeOf(todo))}`];
+  return `<button class="btn" data-bulk="${kind}" data-what="${what}" ${what==='none'?'disabled':''}>${icon(what==='drop'?'check':'down')}${txt}</button>`;
+}
+function savedView(){
+  const fs=Object.values(saved).map(x=>byId.get(x.f.id)||x.f), done=fs.filter(isDone);
+  const nat=(a,b)=>(group(a)+' '+title(a)).localeCompare(group(b)+' '+title(b),undefined,{numeric:true});
+  const by=SERIES.map(s=>[s,fs.filter(f=>f.root===s.id).sort(nat)]).filter(x=>x[1].length);
+  return `<section><h1>Saved</h1><p class="muted" style="margin-top:8px">${fs.length?'These chapters open without signing in and without internet.':''}</p></section>
+  ${dlq.length?`<div class="panel"><h2 id="dlleft">${plural(dlq.length,'chapter')} left to save</h2><p class="muted num" id="dlline"></p><div class="row">${live()?'':'<button class="btn pri" data-act="connect">Connect Google</button>'}${live()&&!dl.on?'<button class="btn pri" data-act="dlgo">Continue saving</button>':''}<button class="btn" data-act="dlstop">Cancel</button></div><p class="muted small" style="margin-top:14px">Keep the app open and the screen on while saving.</p></div>`:''}
+  ${fs.length?`<div class="panel"><h2 class="num">${plural(fs.length,'chapter')} · ${mb(sizeOf(fs))}</h2><p class="muted small" id="space"></p><div class="row">${done.length?`<button class="btn" data-act="dldone">Remove ${done.length} finished</button>`:''}<button class="btn" data-act="dlall">Remove all</button></div></div>
+  ${by.map(([s,l])=>`<section><div class="head"><h2>${esc(s.name)}</h2><span class="muted small num">${plural(l.length,'chapter')} · ${mb(sizeOf(l))}</span></div><div class="grid">${l.map(f=>chapterCard(f,true)).join('')}</div></section>`).join('')}`
+  :dlq.length?'':canSave?`<section class="empty"><h2>Nothing saved yet</h2><p>Tap the arrow on a chapter cover, or “Save” inside a series. Saved chapters open straight away, with no sign-in.</p><button class="btn pri" data-go="#/">Go to library</button></section>`:'<section class="empty"><h2>Saving is not available here</h2><p>Open Manga Chronicle from its web address to save chapters on this device.</p></section>'}`;
+}
+async function spaceInfo(){
+  const e=await navigator.storage?.estimate?.().catch(()=>null), kept=await navigator.storage?.persisted?.().catch(()=>false), el=$('space');if(!el)return;
+  el.textContent=[e?.quota?`About ${mb(Math.max(0,e.quota-e.usage))} more can be used.`:'',kept?'The browser has agreed to keep these files.':'The browser may clear these files if you do not open the app for a while or the device runs out of space.'].filter(Boolean).join(' ');
 }
 
 /* ---------- Cover generation. Runs beside the reader and waits while you read ---------- */
@@ -442,7 +562,7 @@ const plural=(n,w)=>`${n.toLocaleString('en')} ${w}${n===1?'':'s'}`;
 function pageLine(f){const p=progress[f.id]||{}, n=pagesOf(f);return isDone(f)?(n?`${n} / ${n} pages`:'Completed'):n?`${p.page||0} / ${n} pages`:p.page?`Page ${p.page}`:'Not started'}
 function chapterCard(f,withSeries){
   const d=isDone(f), n=pagesOf(f), pg=d?n||1:progress[f.id]?.page||0;
-  return `<article class="item"><button class="open" data-read="${esc(f.id)}">${cover(f).replace('</span>',(d?`<span class="tick">${icon('check')}</span>`:'')+'</span>')}<span class="t">${esc(title(f))}</span><span class="s num">${withSeries?esc(seriesOf(f).name+(group(f)?' · '+group(f):'')):pageLine(f)}</span>${bar(pg,n||1,d)}</button>
+  return `<article class="item">${dlBtn(f)}<button class="open" data-read="${esc(f.id)}">${cover(f).replace('</span>',(d?`<span class="tick">${icon('check')}</span>`:'')+'</span>')}<span class="t">${esc(title(f))}</span><span class="s num">${withSeries?esc(seriesOf(f).name+(group(f)?' · '+group(f):'')):pageLine(f)}</span>${bar(pg,n||1,d)}</button>
   <div class="acts"><button class="btn" data-read="${esc(f.id)}">${d?'Read again':isOpen(f)?'Resume':'Start reading'}</button><button class="btn sq ${d?'on':''}" data-done="${esc(f.id)}" aria-pressed="${d}" aria-label="${d?'Mark as unread':'Mark as read'}: ${esc(title(f))}" title="${d?'Mark as unread':'Mark as read'}">${icon('check')}</button></div></article>`;
 }
 function setCard(name,files,href,unit){const n=files.filter(isDone).length;return `<article class="item"><button class="open" data-go="${esc(href)}">${cover(files[0])}<span class="t">${esc(name)}</span><span class="s num">${unit?unit+' · ':''}${n} / ${plural(files.length,'chapter')} read</span>${bar(n,files.length,n===files.length)}</button></article>`}
@@ -459,7 +579,7 @@ function continuing(){
   }
   return out.sort((a,b)=>b.when-a.when);
 }
-function resumeCard({f},lead){const n=pagesOf(f), pg=progress[f.id]?.page||0, on=isOpen(f);return `<button class="resume${lead?' lead':''}" data-read="${esc(f.id)}">${cover(f)}<span><b>${esc(seriesOf(f).name)}</b><span class="s num">${esc([group(f),title(f)].filter(Boolean).join(' · '))}<br>${on?(n?`Page ${pg} of ${n}`:`Page ${pg}`):'Up next'}</span>${bar(pg,n||1)}<span class="go">${on?'Resume reading':'Start reading'}</span></span></button>`}
+function resumeCard({f},lead){const n=pagesOf(f), pg=progress[f.id]?.page||0, on=isOpen(f);return `<button class="resume${lead?' lead':''}" data-read="${esc(f.id)}">${cover(f)}<span><b>${esc(seriesOf(f).name)}</b><span class="s num">${esc([group(f),title(f)].filter(Boolean).join(' · '))}<br>${on?(n?`Page ${pg} of ${n}`:`Page ${pg}`):'Up next'}${saved[f.id]?' · Saved':''}</span>${bar(pg,n||1)}<span class="go">${on?'Resume reading':'Start reading'}</span></span></button>`}
 
 function home(){
   const q=$('search').value.trim().toLowerCase();
@@ -482,7 +602,7 @@ function series(sid,g){
   else body=groups.map(x=>setCard(x||'Other chapters',filesOf(sid,x),link('s',sid,'v',x))).join('');
   return `<section><button class="back" data-go="${inVol&&!solo?link('s',sid):'#/'}">${icon('back')}${inVol&&!solo?esc(s.name):'Library'}</button>
   <div class="hero">${cover(fs[0])}<div><h1>${esc(inVol&&!solo?g||'Other chapters':s.name)}</h1><p class="muted num" style="margin-top:8px">${inVol?'':plural(groups.length,'volume')+' · '}${plural(fs.length,'chapter')} · ${n} read</p>${bar(n,fs.length,n===fs.length)}
-  <div class="row">${cur?`<button class="btn pri" data-read="${esc(cur.id)}">${isOpen(cur)?'Resume':'Read'} ${esc(title(cur))}</button>`:''}${inVol?`<button class="btn" data-act="${n===fs.length?'unall':'all'}">${n===fs.length?'Mark all as unread':'Mark all as read'}</button>`:''}</div></div></div></section>
+  <div class="row">${cur?`<button class="btn pri" data-read="${esc(cur.id)}">${isOpen(cur)?'Resume':'Read'} ${esc(title(cur))}</button>`:''}${inVol?`<button class="btn" data-act="${n===fs.length?'unall':'all'}">${n===fs.length?'Mark all as unread':'Mark all as read'}</button>`:''}${inVol?bulkBtn(fs,'vol'):bulkBtn(nextFive(all,continuing().find(x=>x.f.root===sid)?.f),'next')}</div></div></div></section>
   <section style="margin-top:30px"><div class="head">${seg('filter',[['all','All'],['new','Unread'],['open','In progress'],['done','Completed']],filter)}${seg('view',[['grid','Grid'],['list','List']],prefs.view)}</div>
   ${body?`<div class="${prefs.view}">${body}</div>`:'<div class="empty"><h2>Nothing here</h2><p>No chapters match this filter.</p></div>'}</section>`;
 }
@@ -516,11 +636,12 @@ function settingsHtml(){
 function drawConn(){$('conn').innerHTML=live()?(cloudState||scanning?`<span class="spin" style="display:block" role="img" aria-label="${esc(cloudState||scanning)}"></span>`:''):'<button class="btn pri" data-act="connect">Connect</button>'}
 function render(){
   const r=route();
-  $('tabs').innerHTML=[['','Library','lib'],['reading','Reading','book'],['settings','Settings','gear']].map(([h,l,i])=>`<a href="#/${h}" ${(r[0]===h||(h===''&&r[0]==='s'))?'aria-current="page"':''}>${icon(i)}${l}</a>`).join('');
-  $('search').parentElement.style.visibility=['reading','settings'].includes(r[0])?'hidden':'';
+  $('tabs').innerHTML=[['','Library','lib'],['reading','Reading','book'],['saved','Saved','down'],['settings','Settings','gear']].map(([h,l,i])=>`<a href="#/${h}" ${(r[0]===h||(h===''&&r[0]==='s'))?'aria-current="page"':''}>${icon(i)}${l}</a>`).join('');
+  $('search').parentElement.style.visibility=['reading','settings','saved'].includes(r[0])?'hidden':'';
   $('search').placeholder=r[0]==='s'?'Search this series':'Search';
   if(r[0]==='settings')$('view').innerHTML=settingsHtml();
-  else $('view').innerHTML=r[0]==='reading'?reading():r[0]==='s'?series(r[1],r[2]==='v'?r.slice(3).join('/'):undefined):home();
+  else $('view').innerHTML=r[0]==='reading'?reading():r[0]==='saved'?savedView():r[0]==='s'?series(r[1],r[2]==='v'?r.slice(3).join('/'):undefined):home();
+  if(r[0]==='saved'){saveLine();spaceInfo()}
   jobUI();io.disconnect();document.querySelectorAll('[data-cover]').forEach(e=>io.observe(e));
 }
 const refresh=()=>{if(R.open)return;const y=scrollY;render();scrollTo(0,y)};
@@ -538,10 +659,12 @@ addEventListener('scroll',()=>{if(!R.open)scrolls[here]=scrollY},{passive:true})
 $('search').parentElement.insertAdjacentHTML('afterbegin',icon('search'));
 $('search').oninput=()=>{render()};
 
-function read(id){ensure().catch(()=>{});R.back=route()[0]!=='read';location.hash=link('read',id)}
+function read(id){if(!saved[id])ensure().catch(()=>{});R.back=route()[0]!=='read';location.hash=link('read',id)}
 document.addEventListener('click',e=>{
-  const b=e.target.closest('[data-go],[data-read],[data-done],[data-seg],[data-act]');if(!b||b.closest('#reader'))return;const d=b.dataset;
+  const b=e.target.closest('[data-go],[data-save],[data-bulk],[data-read],[data-done],[data-seg],[data-act]');if(!b||b.closest('#reader'))return;const d=b.dataset;
   if(d.go)location.hash=d.go;
+  else if(d.save){const f=byId.get(d.save), st=dlState(d.save);if(!st)queueSave([f]);else if(st==='saved'){if(confirm(`Remove ${title(f)} from this device? It stays in Google Drive.`))removeSaved([d.save])}else cancelSave([d.save])}
+  else if(d.bulk){const fs=bulkFiles();if(d.what==='go')queueSave(fs);else if(d.what==='stop')cancelSave(fs.map(f=>f.id));else if(d.what==='drop'&&confirm(`Remove ${plural(fs.length,'chapter')} from this device? They stay in Google Drive.`))removeSaved(fs.map(f=>f.id))}
   else if(d.read)read(d.read);
   else if(d.done){const was=progress[d.done]&&{...progress[d.done]}, on=!was?.done;setDone(d.done,on);refresh();toast(on?'Marked as read':'Marked as unread','Undo',()=>{setProgress(d.done,{page:0,done:false,...was});refresh()})}
   else if(d.seg==='filter'){filter=d.v;refresh()}
@@ -551,6 +674,9 @@ document.addEventListener('click',e=>{
 function act(a){
   const r=route();
   if(a==='connect')connectUI();
+  else if(a==='dlgo')ensure().then(()=>{runSaves();refresh()},e=>toast(e.message));
+  else if(a==='dlstop'){cancelSave([...dlq]);refresh()}
+  else if(a==='dldone'||a==='dlall'){const ids=Object.keys(saved).filter(id=>a==='dlall'||isDone({id}));if(confirm(`Remove ${plural(ids.length,'chapter')} from this device? They stay in Google Drive, and your progress is kept.`))removeSaved(ids)}
   else if(a==='sync')syncLibrary();
   else if(a==='covers'){makeCovers(missing().filter(f=>!failed[f.id]).concat(missing().filter(f=>failed[f.id])));refresh()}
   else if(a==='retry'){makeCovers(missing().filter(f=>failed[f.id]));refresh()}
@@ -580,7 +706,7 @@ const R={open:false,f:null,doc:null,sizes:[],spreads:[],page:1,zoom:1,cache:new 
 const stage=$('stage'), pagesEl=$('pages'), rd=$('reader');
 $('rclose').innerHTML=icon('back');$('rfull').innerHTML=icon('full');$('rset').innerHTML=icon('gear');$('rleft').innerHTML=icon('left');$('rright').innerHTML=icon('right');
 $('rfull').hidden=!(document.fullscreenEnabled||document.webkitFullscreenEnabled);
-const chapters=()=>filesOf(R.f.root), near=d=>{const l=chapters();return l[l.indexOf(R.f)+d]};
+const chapters=()=>filesOf(R.f.root), near=d=>{const l=chapters(), i=l.findIndex(f=>f.id===R.f.id);return i<0?undefined:l[i+d]};
 const rtl=()=>prefs.dir==='rtl'&&prefs.mode!=='scroll';
 
 function freeDoc(){
@@ -600,10 +726,10 @@ async function openReader(id){
   R.open=true;R.f=f;R.zoom=1;rd.hidden=false;rd.classList.remove('bare');document.body.classList.add('locked');$('top').inert=$('view').inert=true;$('ropt').hidden=$('rend').hidden=true;$('rset').setAttribute('aria-expanded','false');$('rbot').hidden=true;stage.focus();
   if(!f){$('rtitle').textContent='';$('rsub').textContent='';message(`<h2>Chapter not found</h2><p class="muted">It may have moved. Return to the library and sync.</p>`);return}
   $('rtitle').textContent=title(f);$('rsub').textContent=[seriesOf(f).name,group(f)].filter(Boolean).join(' · ');
-  message(`<div class="spin"></div><h2>Opening ${esc(title(f))}</h2><p class="muted num" id="rload">Connecting to Google Drive</p><progress id="rprog" max="1"></progress>`);
+  message(`<div class="spin"></div><h2>Opening ${esc(title(f))}</h2><p class="muted num" id="rload">${saved[id]?'Saved on this device':'Connecting to Google Drive'}</p><progress id="rprog" max="1"></progress>`);
   const ac=R.abort=new AbortController();
   try{
-    if(waiting)await waiting;
+    if(waiting&&!saved[id])await waiting;
     if(run!==R.run)return;
     const doc=await openPdf(f,ac.signal,(n,t)=>{const mb=x=>(x/1048576).toFixed(1);if(run!==R.run||!$('rload'))return;$('rload').textContent=t?`${mb(n)} of ${mb(t)} MB`:`${mb(n)} MB`;if(t)$('rprog').value=Math.min(1,n/t)});
     if(run!==R.run){doc.destroy();return}
@@ -614,9 +740,10 @@ async function openReader(id){
     if(!load('mc6hint',false)){save('mc6hint',true);toast(rtl()?'Tap the left side for the next page. Tap the centre for controls.':'Tap the right side for the next page. Tap the centre for controls.',null,null,7000)}
   }catch(e){
     if(run!==R.run||e.name==='AbortError')return;console.warn('Reader:',e.cat||e.name,e.status||'');
+    if(!navigator.onLine&&!saved[id])e=new Fail('network','You are offline and this chapter is not saved on this device. Saved chapters are in the Saved tab.');
     const auth=e.cat==='auth';
     message(`<h2>${auth?'Reconnect to keep reading':'This chapter did not open'}</h2><p class="muted">${esc(e.cat?e.message:'Something went wrong while drawing this chapter.')}</p><div class="row"><button class="btn pri" id="rretry">${auth?'Reconnect':'Try again'}</button>${auth?'':`<a class="btn" style="color:inherit;text-decoration:none" target="_blank" rel="noopener" href="https://drive.google.com/file/d/${encodeURIComponent(id)}/view">Open in Google Drive</a>`}</div>`);
-    $('rretry').onclick=()=>{ensure().catch(()=>{});openReader(id)};
+    $('rretry').onclick=()=>{if(!saved[id])ensure().catch(()=>{});openReader(id)};
   }
 }
 function mark(){
@@ -693,26 +820,29 @@ stage.addEventListener('scroll',()=>{
 
 function finish(){
   const nx=near(1), box=$('rend'), done=isDone(R.f);
-  box.innerHTML=`<div><h2>End of ${esc(title(R.f))}</h2><p class="muted">${nx?'Next: '+esc([group(nx)!==group(R.f)&&group(nx),title(nx)].filter(Boolean).join(' · ')):'This is the last chapter in the series.'}</p>
+  box.innerHTML=`<div><h2>End of ${esc(title(R.f))}</h2><p class="muted">${nx?'Next: '+esc([group(nx)!==group(R.f)&&group(nx),title(nx),saved[nx.id]&&'Saved'].filter(Boolean).join(' · ')):'This is the last chapter in the series.'}</p>
   ${done?'':`<button class="btn pri" data-e="done">${nx?'Mark as read and continue':'Mark as read'}</button>`}${nx?`<button class="btn ${done?'pri':''}" data-e="next">${done?'Next chapter':'Continue without marking'}</button>`:''}<button class="btn" data-e="stay">Stay on this page</button><button class="btn" data-e="lib">Back to library</button></div>`;
   box.hidden=false;box.querySelector('button').focus();
 }
 $('rend').onclick=e=>{const a=e.target.dataset.e;if(!a&&e.target!==$('rend'))return;const nx=near(1);$('rend').hidden=true;stage.focus();
   if(a==='done')setProgress(R.f.id,{done:true});
   if((a==='done'||a==='next')&&nx)jump(nx);else if(a==='lib'||a==='done')leave()};
-function jump(f){ensure().catch(()=>{});location.replace(link('read',f.id))}
+function jump(f){if(!saved[f.id])ensure().catch(()=>{});location.replace(link('read',f.id))}
 
+const ahead=()=>{const l=chapters(), i=l.findIndex(f=>f.id===R.f.id);return i<0?[]:l.slice(i+1,i+6).filter(f=>!dlState(f.id))};
 function options(){
   const pv=near(-1), nx=near(1), done=isDone(R.f);
   $('ropt').innerHTML=`<div class="lab">Layout</div>${seg('mode',[['single','Single'],['double','Double'],['scroll','Scroll']],prefs.mode)}
   ${prefs.mode==='scroll'?'':`<div class="lab">Page order</div>${seg('dir',[['rtl','Right to left'],['ltr','Left to right']],prefs.dir)}<div class="lab">Fit</div>${seg('fit',[['page','Whole page'],['width','Width'],['height','Height']],prefs.fit)}`}
   <div class="lab">Zoom</div><div class="row"><button class="btn" data-z="-1" aria-label="Zoom out">−</button><span class="num" style="min-width:52px;text-align:center" id="zval">${Math.round(R.zoom*100)}%</span><button class="btn" data-z="1" aria-label="Zoom in">+</button><button class="btn" data-z="0">Reset</button></div>
-  <div class="lab">Chapter</div><div class="row"><button class="btn" data-ch="-1" ${pv?'':'disabled'}>Previous</button><button class="btn" data-ch="1" ${nx?'':'disabled'}>Next</button><button class="btn" data-ch="done">${done?'Mark as unread':'Mark as read'}</button></div>`;
+  <div class="lab">Chapter</div><div class="row"><button class="btn" data-ch="-1" ${pv?'':'disabled'}>Previous</button><button class="btn" data-ch="1" ${nx?'':'disabled'}>Next</button><button class="btn" data-ch="done">${done?'Mark as unread':'Mark as read'}</button></div>${canSave?`<div class="lab">On this device</div><div class="row"><button class="btn" data-sv="this">${{saved:'Remove this chapter',busy:'Cancel saving',wait:'Cancel saving','':'Save this chapter'}[dlState(R.f.id)]}</button>${ahead().length?`<button class="btn" data-sv="next">Save next ${ahead().length}</button>`:''}</div>`:''}`;
 }
 $('ropt').onclick=e=>{
   const b=e.target.closest('button');if(!b)return;const d=b.dataset;
   if(d.seg){prefs[d.seg]=d.v;save('mc6prefs',prefs);R.zoom=1;for(const p of [...R.cache.keys()])drop(p);layout();if(prefs.mode==='double')R.page=spreadOf(R.page)[0];mark();options()}
   else if(d.z!==undefined)setZoom(d.z==='0'?1:R.zoom+Number(d.z)*.25);
+  else if(d.sv==='next')queueSave(ahead());
+  else if(d.sv){const st=dlState(R.f.id);if(!st)queueSave([R.f]);else if(st==='saved')removeSaved([R.f.id]);else cancelSave([R.f.id])}
   else if(d.ch==='done'){const on=!isDone(R.f);setProgress(R.f.id,{done:on});options();toast(on?'Marked as read':'Marked as unread')}
   else if(d.ch)jump(near(Number(d.ch)));
 };
@@ -756,7 +886,8 @@ addEventListener('keydown',e=>{
 });
 let rs, lw=0, lh=0;new ResizeObserver(()=>{if(!R.open||(stage.clientWidth===lw&&stage.clientHeight===lh))return;lw=stage.clientWidth;lh=stage.clientHeight;clearTimeout(rs);rs=setTimeout(layout,120)}).observe(stage);
 
-drawConn();if(route()[0]==='read')render();onRoute();
+drawConn();if(route()[0]==='read')render();onRoute();checkSaved().catch(()=>{});
+if(canSave&&navigator.serviceWorker)navigator.serviceWorker.register('sw.js').catch(e=>console.warn('Offline app copy:',e.name));
 </script>
 </body>
 </html>
