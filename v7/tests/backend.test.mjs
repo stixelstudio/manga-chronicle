@@ -75,7 +75,7 @@ test('G7 sync: repeat is a no-op; lost access keeps catalogue and progress; rena
 });
 test('G7 covers: reuse old cache, make missing, override survives sync, failures counted', () => {
   const B = world(); const s = [...B.D.F.values()].filter(f => f.source); B.D.add({ name: s[0].id + '.webp', parents: [B.cfg.coverCache], mimeType: 'image/webp', bytes: Uint8Array.from('RIFF0000WEBPVP8 ', c => c.charCodeAt(0)) }); s[1].nothumb = true; B.ready();
-  const j = B.run('fixCovers'); A.equal(j.state, 'done'); A.equal(j.reused, 1); A.equal(j.failed, 1); const L = B.lib(), ser = L.series[0].id; const c = B.ok({ a: 'covers', t: B.r, ids: [ser, L.items[0].id, L.volumes[0].id] }); A.equal(Object.keys(c).length, 3); A.match(c[ser], /^data:image\/webp/);
+  const j = B.run('fixCovers'); A.equal(j.state, 'done'); A.equal(j.reused, 1); A.equal(j.failed, 1); const L = B.lib(), ser = L.series[0].id; const c = B.ok({ a: 'covers', t: B.r, ids: [ser, L.items[0].id, L.volumes[0].id] }); A.equal(Object.keys(c).length, 3); A.match(c[ser], /^data:image\/webp/); A.match(B.ok({ a: 'art', t: B.r, id: ser }).img, /^data:image\//); A.equal(B.ok({ a: 'art', t: B.r, id: '../../../drive/' }).img, ''); A.equal(B.ok({ a: 'art', t: B.r, id: 'aaaaaaaaaaaaaa' }).img, ''); B.no({ a: 'art', id: ser }, 'signin');
   const png = Buffer.from('89504e470d0a1a0a00', 'hex').toString('base64'); B.ok({ a: 'cover', t: B.t, id: ser, data: png }); B.run('sync'); A.match(B.ok({ a: 'covers', t: B.r, ids: [ser] })[ser], /^data:image\/png/); B.no({ a: 'cover', t: B.t, id: ser, data: Buffer.from('<svg onload=x>').toString('base64') }, 'value');
 });
 test('G8 add: folder preview then add; single PDF into a series; refuses other links and repeats', () => {

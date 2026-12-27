@@ -14,7 +14,7 @@
   S.setMe = me => { S.me = me; const q = queue(); q.forEach(apply); S.count(); saveMe(); };
   let sm; const saveMe = () => { clearTimeout(sm); sm = setTimeout(() => store.set('me', S.me), 800); };
   S.restore = () => { const l = store.get('lib'), m = store.get('me'); if (l && m) { S.me = m; S.setLib(l); return true; } return false; };
-  S.boot = async () => { const d = await call('boot', { rev: S.lib ? S.lib.rev : 0 }); S.server = d.version; S.me = S.me || d.me; if (d.lib) S.setLib(d.lib); S.setMe(d.me); emit('change'); };
+  S.boot = async () => { const d = await call('boot', { rev: S.lib ? S.lib.rev : 0 }); S.server = d.version; S.setOnline(); S.me = S.me || d.me; if (d.lib) S.setLib(d.lib); S.setMe(d.me); emit('change'); };
   S.pull = async () => { if (!S.me || !S.lib) return; const d = await call('me', { rev: S.me.rev }, { tries: 0 }); if (d.me) { S.setMe(d.me); emit('change'); } };
   S.clear = () => { ['lib', 'me', 'q', 'reader', 'host'].forEach(store.del); S.lib = S.me = S.T = null; };
 
@@ -63,8 +63,15 @@
 
   /* ---- Covers: asked for only when near the screen, kept in memory only ---- */
   const mem2 = new Map(), want = new Map(); let ct = null, going = 0;
-  S.dropCover = id => { mem2.delete(id); };
+  S.dropCover = id => { mem2.delete(id); arts.delete(id); };
+  const arts = new Map(); let online; const up = new Promise(r => { online = r; }); S.setOnline = () => online();
+  /* The large picture for the top of a page. Older servers do not have it; the normal cover stays. */
+  S.art = async id => { await up; if (S.server < '7.2.0' || navigator.connection?.saveData) return ''; if (!arts.has(id)) { arts.set(id, call('art', { id }).then(d => d.img, () => { arts.delete(id); return ''; })); if (arts.size > 6) arts.delete(arts.keys().next().value); } return arts.get(id); };
+  /* The main colour of each series, taken from its cover and remembered. */
+  const hues = store.get('hues', {}); let mine = {}; const deal = () => { const l = S.lib ? S.lib.series : [], c = MCUI.share(l.map(s => hues[s.id])), was = mine; mine = {}; l.forEach((s, k) => { mine[s.id] = c[k]; }); return l.map(s => s.id).filter(i => String(was[i]) !== String(mine[i])); }; S.hue = id => { if (!(id in mine)) deal(); return mine[id]; }; S.askHue = id => { if (!(id in hues)) ask(id, src => { if (!src) return; const im = new Image(); im.onload = () => learn(id, im); im.src = src; }); };
+  function learn(id, im) { if (!S.by?.s[id]) return; let v = null; try { v = MCUI.hueOf(im); } catch { } if (JSON.stringify(hues[id]) === JSON.stringify(v)) return; hues[id] = v; store.set('hues', hues); deal().forEach(i => dispatchEvent(new CustomEvent('mc-hue', { detail: i }))); }
+  function ask(id, f) { if (mem2.has(id)) return f(mem2.get(id)); if (!want.has(id)) want.set(id, []); want.get(id).push(f); if (!ct) ct = setTimeout(pump, 40); }
   function pump() { ct = null; while (going < 3 && want.size) { const ids = [...want.keys()].slice(0, 12), els = ids.map(i => want.get(i)); ids.forEach(i => want.delete(i)); going++; call('covers', { ids }).then(d => ids.forEach((id, k) => { mem2.set(id, d[id] || ''); els[k].forEach(f => f(d[id] || '')); }), () => ids.forEach((_, k) => els[k].forEach(f => f('')))).finally(() => { going--; while (mem2.size > 500) mem2.delete(mem2.keys().next().value); pump(); }); } }
-  const io = new IntersectionObserver(es => es.forEach(e => { if (!e.isIntersecting) return; io.unobserve(e.target); const id = e.target.dataset.cover, put = src => { if (!src) return; const im = new Image(); im.alt = ''; im.decoding = 'async'; im.onload = () => { e.target.append(im); requestAnimationFrame(() => e.target.classList.add('has')); }; im.src = src; }; if (mem2.has(id)) return put(mem2.get(id)); if (!want.has(id)) want.set(id, []); want.get(id).push(put); if (!ct) ct = setTimeout(pump, 40); }), { rootMargin: '300px' });
+  const io = new IntersectionObserver(es => es.forEach(e => { if (!e.isIntersecting) return; io.unobserve(e.target); const id = e.target.dataset.cover, put = src => { if (!src) return; const im = new Image(); im.alt = ''; im.decoding = 'async'; im.onload = () => { e.target.append(im); learn(id, im); requestAnimationFrame(() => e.target.classList.add('has')); }; im.src = src; }; ask(id, put); }), { rootMargin: '300px' });
   S.watchCover = el => io.observe(el);
 })();

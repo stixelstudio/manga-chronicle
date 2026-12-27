@@ -1,6 +1,6 @@
 /* Manga Chronicle ONE backend. Google Apps Script web app, runs as the library owner.
    Source PDFs are only ever read. The script can write only to files it created itself (drive.file scope). */
-var VERSION = '7.1.1', API = 'https://www.googleapis.com/', FOLDER = 'application/vnd.google-apps.folder';
+var VERSION = '7.2.0', API = 'https://www.googleapis.com/', FOLDER = 'application/vnd.google-apps.folder';
 var READER_DAYS = 36500, HOST_DAYS = 36500, MAX_CHUNK = 3 * 1024 * 1024, NS = 'Manga Chronicle ONE v7';
 
 /* ================= Entry points ================= */
@@ -218,7 +218,7 @@ function coverTarget(L, C, id) { // series or volume -> its own override, else i
   var first = L.items[id] ? id : null;
   if (!first) { var P = pub(); for (var k = 0; k < P.items.length; k++) if (P.items[k][8] && (P.items[k][1] === id || P.items[k][2] === id)) { first = P.items[k][0]; break; } }
   if (!first || L.items[first].hide) return null;
-  return C.over[first] ? { file: C.over[first] } : C.items[first] ? { file: C.items[first] } : { src: L.items[first].src };
+  return C.over[first] ? { file: C.over[first] } : C.items[first] ? { file: C.items[first], page: L.items[first].src } : { src: L.items[first].src };
 }
 function coverData(ids) {
   var c = CacheService.getScriptCache(), hit = c.getAll(ids.map(function (i) { return 'cv:' + i; })), T = {}, put = {}, res = {};
@@ -229,6 +229,12 @@ function coverData(ids) {
   f = f.filter(function (i) { return T[i].file || T[i].url; });
   many(f.map(function (i) { return T[i].file ? reqOf('drive/v3/files/' + T[i].file + '?alt=media') : reqOf(T[i].url); })).forEach(function (r, k) { var m = imageType(r); if (m) res[f[k]] = 'data:' + m + ';base64,' + Utilities.base64Encode(r.getContent()); });
   return res;
+}
+/* One large picture for the top of a page, made by Drive from the first page. Nothing is stored. */
+function artData(id) {
+  var t = coverTarget(lib(), covers(), id); if (!t) return ''; if (!t.page && !t.src) return coverData([id])[id] || '';
+  var r = many([reqOf('drive/v3/files/' + encodeURIComponent(t.page || t.src) + '?fields=thumbnailLink&supportsAllDrives=true')])[0], u = r.getResponseCode() < 300 ? thumbUrl(JSON.parse(r.getContentText()).thumbnailLink) : ''; if (!u) return '';
+  r = many([reqOf(u.replace(/=s480$/, '=s1400'))])[0]; var m = imageType(r); return m ? 'data:' + m + ';base64,' + Utilities.base64Encode(r.getContent()) : '';
 }
 function thumbUrl(u) { return u && /^https:\/\/[\w.-]+\.(googleusercontent|google)\.com\//.test(u) ? u.replace(/=s\d+$/, '=s480') : ''; }
 function imageType(r) { return r.getResponseCode() < 300 ? sniff(r.getContent()) : ''; }
@@ -449,6 +455,7 @@ var ROUTES = {
     return { version: VERSION, role: s.r, lib: q.rev === L.rev && q.rev ? null : L, me: shared(P) };
   }],
   me: [1, function (q, s) { var P = progress(s.p); return P.rev === q.rev ? { same: true } : { me: shared(P) }; }],
+  art: [1, function (q) { return { img: /^[\w-]{14}$/.test(q.id || '') ? artData(q.id) : '' }; }],
   covers: [1, function (q) { return coverData((q.ids || []).filter(function (x) { return /^[\w-]{14}$/.test(x); }).slice(0, 20)); }],
   open: [1, function (q, s) { // first and last part together, so most chapters need one trip before page one
     var f = source(q.id), n = f.n, a = Math.min(n, 1572864), req = [rangeReq(f.src, 0, a - 1)], tail = n > a ? Math.max(a, Math.floor((n - 196608) / 65536) * 65536) : 0; if (tail) req.push(rangeReq(f.src, tail, n - 1));
