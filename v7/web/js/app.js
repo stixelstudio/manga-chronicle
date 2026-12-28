@@ -35,7 +35,7 @@
   /* Where the reader stands: ten steps to the next level, and one book per series that lights up from the bottom as it is read. */
   function standing(tag, now) {
     const T = S.T, rk = R.rank(T.done), nx = rk.next, goal = nx ? nx.at - rk.from : 1, part = now ? itemState(now) : null, at = nx ? T.done - rk.from + (part && part.st === 'reading' ? Math.min(.99, part.frac) : 0) : 1, left = nx && nx.at - T.done;
-    const steps = Array.from({ length: 10 }, (_, k) => h('i', { style: { '--f': Math.max(0, Math.min(1, at / goal * 10 - k)) * 100 + '%' } }));
+    const steps = Array.from({ length: 10 }, (_, k) => h('i', { style: { '--f': Math.max(0, Math.min(1, at / goal * 10 - k)) * 100 + '%', '--k': k * 11 + '%' } }));
     const book = s => { const t = T.s[s.id], f = t.n ? t.d / t.n : 0; return paint(h('a', { class: 'book' + (f === 1 ? ' all' : ''), href: '#/s/' + s.id, 'aria-label': `${s.title}, ${num(t.d)} of ${num(t.n)} read` }, h('div', { class: 'book-c', style: { '--f': (t.d ? Math.max(4, f * 100) : 0) + '%' } }, cover(s.id, '')), h('small', {}, t.d && f < .01 ? '<1%' : Math.floor(f * 100) + '%')), s.id); };
     return h('section', { class: 'rank' }, h('div', { class: 'rank-a' }, h('div', { class: 'rank-n' }, h('span', { class: 'lvl', 'aria-hidden': 'true' }, rk.level), h('div', {}, h('small', {}, 'Level ' + rk.level), h(tag, {}, rk.name))),
       h('div', { class: 'steps', role: 'progressbar', 'aria-valuemin': 0, 'aria-valuemax': goal, 'aria-valuenow': Math.floor(at), 'aria-label': 'Progress to the next level' }, steps), h('p', {}, nx ? [`Finish ${num(left)} more to become `, h('b', {}, nx.name)] : 'You reached the top level.')),

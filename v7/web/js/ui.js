@@ -34,10 +34,10 @@
   }
   const lum = (h, s, l) => { s /= 100; l /= 100; const a = s * Math.min(l, 1 - l), f = n => { const k = (n + h / 30) % 12, v = l - a * Math.max(-1, Math.min(k - 3, 9 - k, 1)); return v <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4; }; return .2126 * f(0) + .7152 * f(8) + .0722 * f(4); }, ratio = (a, b) => (Math.max(a, b) + .05) / (Math.min(a, b) + .05), css = (h, s, l) => `hsl(${h} ${s}% ${l}%)`;
   function palette([h, s0]) {
-    const s = Math.max(72, Math.min(94, s0 + 12)), o = {}, set = (m, v) => { for (const k in v) o['--' + m + '-' + k] = v[k]; }; let l = 62, d = 50;
+    const s = Math.max(72, Math.min(94, s0 + 12)), o = {}, set = (m, v) => { for (const k in v) o['--' + m + '-' + k] = v[k]; }; const h2 = (h + (h >= 30 && h < 75 ? 336 : 28)) % 360, h3 = (h + (h < 75 || h > 340 ? 336 : 28)) % 360, fit = (x, v, up, on) => { while (v < 90 && v > 15 && ratio(lum(x, s, v), on) < 5) v += up; return v; }; let l = 62, d = 50;
     while (l < 90 && ratio(lum(h, s, l), lum(h, 32, 20)) < 5) l++; while (d > 15 && ratio(lum(h, s, d), lum(h, 45, 92)) < 5) d--;
-    set('d', { pri: css(h, s, l), pri2: css(h, s, l + 5), onp: css(h, 50, 8), lav: css(h, 32, 17), bg: css(h, 22, 7), sf: css(h, 18, 12), sf2: css(h, 17, 18), ln: css(h, 16, 21), track: css(h, 13, 26), gl: `hsl(${h} 18% 12% / .85)` });
-    set('l', { pri: css(h, s, d), pri2: css(h, s, d - 4), onp: '#fff', lav: css(h, 70, 94), bg: '#fff', sf: css(h, 45, 97), sf2: css(h, 40, 93), ln: css(h, 28, 89), track: css(h, 25, 87), gl: '#ffffffd9' }); return o;
+    set('d', { g2: css(h2, s, fit(h2, 60, 1, lum(h, 32, 20))), lav2: css(h2, 38, 13), pri: css(h, s, l), pri2: css(h, s, l + 5), onp: css(h, 50, 8), lav: css(h, 32, 17), bg: css(h, 22, 7), sf: css(h, 18, 12), sf2: css(h, 17, 18), ln: css(h, 16, 21), track: css(h, 13, 26), gl: `hsl(${h} 18% 12% / .85)` });
+    set('l', { g2: css(h3, s, fit(h3, 52, -1, 1)), lav2: css(h3, 80, 97), pri: css(h, s, d), pri2: css(h, s, d - 4), onp: '#fff', lav: css(h, 70, 94), bg: '#fff', sf: css(h, 45, 97), sf2: css(h, 40, 93), ln: css(h, 28, 89), track: css(h, 25, 87), gl: '#ffffffd9' }); return o;
   }
   window.MCUI = { hueOf, share, palette, h, icon, bar, toast, dialog, confirmBox, confetti, act, ago };
 })();
